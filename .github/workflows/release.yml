@@ -1,0 +1,98 @@
+# Builds the .exe from the public code and prepares a release.
+#
+# Runs for version tags such as v0.5.0, or by hand (then without a release).
+# The release stays a draft until someone tests the file and publishes it.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      unsigned: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that the tag matches the version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          echo "Cargo.toml says $version, the tag is $GITHUB_REF_NAME"
+          test "v$version" = "$GITHUB_REF_NAME"
+      - name: Test
+        run: |
+          # The tests draw text in many scripts, which needs the fonts for them.
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends fonts-noto-core fonts-noto-cjk
+          cargo test --locked
+      - name: Build
+        run: |
+          ./build-exe.sh
+          sha256sum dist/nthing-ui.exe | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the file
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: dist/nthing-ui.exe
+          if-no-files-found: error
+
+  # Skipped until the repository has a SIGNPATH_ORGANIZATION_ID variable.
+  sign:
+    needs: build
+    if: github.ref_type == 'tag' && vars.SIGNPATH_ORGANIZATION_ID != ''
+    runs-on: ubuntu-latest
+    # Signing waits for a person to approve it.
+    timeout-minutes: 360
+    steps:
+      - name: Ask SignPath to sign the file
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ needs.build.outputs.unsigned }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 20000
+          output-artifact-directory: signed
+      - name: Keep the signed file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: signed/nthing-ui.exe
+          if-no-files-found: error
+
+  draft:
+    needs: [build, sign]
+    # Also when signing was skipped, but not when it failed.
+    if: always() && github.ref_type == 'tag' && needs.build.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.sign.result)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.sign.result == 'success' && 'signed' || 'unsigned' }}
+          path: dist
+      - name: Prepare the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sum=$(sha256sum dist/nthing-ui.exe | cut -d' ' -f1)
+          echo "SHA-256 of nthing-ui.exe: $sum" > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/nthing-ui.exe THIRD-PARTY-LICENSES.txt \
+            --draft --verify-tag --title "NThing UI ${GITHUB_REF_NAME#v}" --notes-file notes.md
