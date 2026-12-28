@@ -3,6 +3,7 @@
 
 use nthing::calendar::Date;
 use nthing::online::{Holiday, Sky, Weather};
+use nthing::spectrum::{BANDS, Bar, ROWS};
 use nthing::text::Fonts;
 use nthing::theme::Theme;
 use nthing::widgets::{Battery, Drive, Kind, Photo, Snapshot, Track, View};
@@ -65,6 +66,13 @@ fn main() {
         }),
         photo: Photo::Picture(Arc::new(photo)),
         quote: 3,
+        bars: Some(std::array::from_fn(|i| {
+            // Shaped like a moment of real music.
+            let x = i as f32 / BANDS as f32;
+            let height = (1.0 - x * 0.45) * (0.62 + 0.38 * (i as f32 * 1.9).sin() * (i as f32 * 0.37).cos());
+            let level = (height * ROWS as f32) as u8;
+            Bar { level, peak: (level + 1 + (i % 5 == 2) as u8).min(ROWS) }
+        })),
         ..Default::default()
     };
     let first_run = Snapshot {

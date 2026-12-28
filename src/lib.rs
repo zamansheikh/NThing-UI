@@ -10,6 +10,7 @@ pub mod online;
 pub mod photo;
 pub mod quotes;
 pub mod screen;
+pub mod spectrum;
 pub mod text;
 pub mod theme;
 pub mod widgets;

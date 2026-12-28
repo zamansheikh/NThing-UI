@@ -8,8 +8,8 @@ Free and open source under the [MIT licence](LICENSE).
 
 ![The widgets in dark and light](assets/preview.png)
 
-**Widgets:** clock, date, battery, memory, storage, music, weather, photos, calendar with the next public
-holiday, and quotes.
+**Widgets:** clock, date, battery, memory, storage, music, equalizer, weather, photos, calendar with the
+next public holiday, and quotes.
 
 ## Use
 
@@ -23,6 +23,8 @@ certificate. Click **More info**, then **Run anyway**, or build the program your
 - **Right-click** a widget, or click the tray icon, for the menu: show or hide widgets, light or dark theme,
   city, photo folder, start with Windows, reset positions, quit.
 - **Music** shows and controls whatever is playing: Spotify, a browser, most players.
+- **The equalizer** moves with any sound the PC plays. It rests when there is silence, and while other
+  windows cover it.
 - **Weather and holidays** start once you click the weather widget and choose your city.
 - **Photos** shows a new picture every minute from the folder you choose, subfolders included. Click it for
   the next one. OneDrive photos that are only in the cloud are skipped, not downloaded.
@@ -43,7 +45,10 @@ sends:
 | Open-Meteo | The city's position, to about a kilometre | Every 30 minutes |
 | Google Calendar | Your city's country, to get its holiday calendar | Once a day |
 
-To stop this, open "City" in the menu, clear the name and press the button.
+The equalizer reads the sound on its way to your speakers, never the microphone. Nothing is recorded to
+disk or sent anywhere.
+
+To stop the internet use, open "City" in the menu, clear the name and press the button.
 
 ## Build
 
@@ -67,8 +72,9 @@ cargo run --example icon                         # redraws assets/app.ico
 | `src/widgets.rs` | What each widget shows, how it looks and what a click does |
 | `src/dots.rs`, `src/icons.rs` | The dot-matrix alphabet and pictures |
 | `src/text.rs` | Words in the system's fonts, for any language |
+| `src/spectrum.rs` | Turning sound into equalizer bars |
 | `src/online.rs` | Reading weather, city and holiday replies |
-| `src/win/` | Windows only: windows, menu, dialogs, media, photos, downloads |
+| `src/win/` | Windows only: windows, menu, dialogs, media, sound, photos, downloads |
 | `assets/quotes.txt` | The quotes |
 
 To add a widget, add a `Kind` and a `View` in `src/widgets.rs`, and its data in `src/win/`.
@@ -84,6 +90,8 @@ Wine cannot show these:
 - Widgets start behind windows that are already open.
 - Restarting Explorer from Task Manager brings back the widgets and the tray icon.
 - Music shows the song from Spotify and from a browser, and the three buttons work.
+- The equalizer moves with music, stops about three seconds after it, and follows a switch to headphones.
+  In Task Manager the program uses next to no CPU while the equalizer is still.
 - The photo folder window opens in front and accepts typing.
 - A laptop shows the right battery level, and "charging" when plugged in.
 - Dragging a widget between monitors with different scales redraws it sharply.

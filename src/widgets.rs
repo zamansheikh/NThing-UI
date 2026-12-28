@@ -3,13 +3,15 @@
 //! `View` changes, so an idle desktop costs next to nothing.
 
 use crate::calendar::{Date, month_cells};
-use crate::canvas::{Align, Canvas};
+use crate::canvas::{Align, Canvas, DotDisplay};
 use crate::icons;
 use crate::online::{Holiday, Weather};
 use crate::quotes;
+use crate::spectrum::{BANDS, Bars, FLAT, ROWS};
 use crate::text::{Fonts, Style};
 use crate::theme::Theme;
 use serde::{Deserialize, Serialize};
+use std::cell::RefCell;
 use std::f32::consts::TAU;
 use std::sync::Arc;
 use tiny_skia::Pixmap;
@@ -27,10 +29,11 @@ pub enum Kind {
     Photos,
     Calendar,
     Quote,
+    Equalizer,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 10] = [
+    pub const ALL: [Kind; 11] = [
         Kind::Clock,
         Kind::Date,
         Kind::Battery,
@@ -41,6 +44,7 @@ impl Kind {
         Kind::Photos,
         Kind::Calendar,
         Kind::Quote,
+        Kind::Equalizer,
     ];
 
     pub fn label(self) -> &'static str {
@@ -55,6 +59,7 @@ impl Kind {
             Kind::Photos => "Photos",
             Kind::Calendar => "Calendar",
             Kind::Quote => "Quote",
+            Kind::Equalizer => "Equalizer",
         }
     }
 
@@ -77,6 +82,7 @@ impl Kind {
             Kind::Photos => (column(2.0), row2),
             Kind::Calendar => (column(3.0), row3),
             Kind::Quote => (column(1.0), row4),
+            Kind::Equalizer => (column(3.0), row4),
         }
     }
 }
@@ -90,7 +96,8 @@ const PAD: f32 = 18.0;
 const WIDE: f32 = CARD * 2.0 + GAP;
 /// Height of the clock and music widgets.
 const WIDE_H: f32 = 132.0;
-const QUOTE_H: f32 = 108.0;
+/// Height of the quote and equalizer widgets.
+const LOW_H: f32 = 108.0;
 /// Side length of the photo widget, in logical pixels.
 pub const PHOTO_SIZE: f32 = CARD;
 const DRIVE_ROW: f32 = 42.0;
@@ -118,6 +125,8 @@ pub struct Snapshot {
     pub photo: Photo,
     /// Which quote to show; see `quotes::pick`.
     pub quote: u64,
+    /// `None` while there is nothing to hear.
+    pub bars: Option<Bars>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -188,6 +197,7 @@ pub enum View {
     Photos { photo: Photo },
     Calendar { today: Date, first_weekday: u8, holiday: Option<Holiday> },
     Quote { number: u64 },
+    Equalizer { bars: Bars },
 }
 
 const MONTHS: [&str; 12] = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -257,6 +267,7 @@ impl View {
                 View::Calendar { today: s.date, first_weekday: s.first_weekday, holiday: s.next_holiday.clone() }
             }
             Kind::Quote => View::Quote { number: s.quote },
+            Kind::Equalizer => View::Equalizer { bars: s.bars.unwrap_or(FLAT) },
         }
     }
 
@@ -265,7 +276,7 @@ impl View {
         match self {
             View::Clock { .. } | View::Music { .. } => (WIDE, WIDE_H),
             View::Calendar { .. } => (WIDE, CARD),
-            View::Quote { .. } => (WIDE, QUOTE_H),
+            View::Quote { .. } | View::Equalizer { .. } => (WIDE, LOW_H),
             View::Storage { drives: Some(d) } => (CARD, CARD + d.len().saturating_sub(3) as f32 * DRIVE_ROW),
             _ => (CARD, CARD),
         }
@@ -306,6 +317,7 @@ impl View {
                 draw_calendar(&mut c, t, fonts, *today, *first_weekday, holiday.as_ref())
             }
             View::Quote { number } => draw_quote(&mut c, t, fonts, *number),
+            View::Equalizer { bars } => draw_equalizer(&mut c, t, scale, bars),
         }
         c
     }
@@ -517,17 +529,45 @@ fn draw_calendar(
 }
 
 fn draw_quote(c: &mut Canvas, t: &Theme, fonts: &mut Fonts, number: u64) {
-    c.round_rect(0.0, 0.0, WIDE, QUOTE_H, RADIUS, t.card);
+    c.round_rect(0.0, 0.0, WIDE, LOW_H, RADIUS, t.card);
     let quote = quotes::pick(number);
     let text = Style { size: 14.0, line: 19.0, bold: false, max_lines: 3, color: t.ink };
     c.paragraph(fonts, quote.text, PAD + 4.0, 15.0, WIDE - (PAD + 4.0) * 2.0, text);
     c.text(quote.author, PAD + 4.0, 86.0, 2.0, Align::Left, t.accent, None);
 }
 
+fn draw_equalizer(c: &mut Canvas, t: &Theme, scale: f32, bars: &Bars) {
+    thread_local! {
+        /// Kept for the theme and scale it was made for.
+        static DISPLAY: RefCell<Option<(Theme, f32, DotDisplay)>> = const { RefCell::new(None) };
+    }
+    DISPLAY.with_borrow_mut(|kept| {
+        if kept.as_ref().is_none_or(|(theme, s, _)| (theme, *s) != (t, scale)) {
+            let grid = (BANDS, ROWS as usize);
+            let colors = [t.unlit, t.ink, t.accent];
+            let display = DotDisplay::new((WIDE, LOW_H), scale, grid, 9.0, &colors, |c| {
+                c.round_rect(0.0, 0.0, WIDE, LOW_H, RADIUS, t.card);
+            });
+            *kept = Some((*t, scale, display));
+        }
+        let (_, _, display) = kept.as_ref().expect("made above");
+        c.pixmap = display.show(|col, row| {
+            let (bar, height) = (bars[col], ROWS as usize - row);
+            match () {
+                _ if height == bar.peak as usize => 2,
+                _ if height <= bar.level as usize => 1,
+                _ => 0,
+            }
+        });
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::online::Sky;
+    use crate::spectrum::Bar;
+    use tiny_skia::Color;
 
     fn at(hour: u8, minute: u8, twelve_hour: bool) -> View {
         View::new(Kind::Clock, &Snapshot { hour, minute, twelve_hour, ..Default::default() })
@@ -644,6 +684,30 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+
+    #[test]
+    fn the_equalizer_shows_its_bars_after_theme_and_scale_changes() {
+        let mut fonts = Fonts::load(None);
+        let mut bars = FLAT;
+        bars[0] = Bar { level: 3, peak: 5 };
+        for (theme, scale) in
+            [(Theme::dark(), 1.0), (Theme::light(), 1.0), (Theme::light(), 1.25), (Theme::dark(), 2.0)]
+        {
+            let c = View::Equalizer { bars }.draw(&theme, &mut fonts, scale);
+            assert_eq!((c.pixmap.width(), c.pixmap.height()), ((WIDE * scale) as u32, (LOW_H * scale) as u32));
+            let pitch = (9.0 * scale).floor();
+            let left = (WIDE * scale - BANDS as f32 * pitch) / 2.0;
+            let bottom = (LOW_H * scale + ROWS as f32 * pitch) / 2.0;
+            let dot = |col: f32, height: f32| {
+                let at = |v: f32| v.round() as u32;
+                let p = c.pixmap.pixel(at(left + (col + 0.5) * pitch - 0.5), at(bottom - (height - 0.5) * pitch - 0.5));
+                let p = p.unwrap().demultiply();
+                Color::from_rgba8(p.red(), p.green(), p.blue(), p.alpha())
+            };
+            assert_eq!([dot(0.0, 1.0), dot(0.0, 3.0)], [theme.ink; 2], "{scale}");
+            assert_eq!([dot(0.0, 4.0), dot(0.0, 5.0), dot(1.0, 1.0)], [theme.unlit, theme.accent, theme.unlit]);
         }
     }
 

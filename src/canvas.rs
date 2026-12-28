@@ -88,6 +88,21 @@ impl Canvas {
         }
     }
 
+    /// Fills a grid of dots centred on (cx, cy), all in one colour. Returns
+    /// where it starts and its spacing, in device pixels.
+    fn dots(&mut self, (columns, rows): (usize, usize), cx: f32, cy: f32, pitch: f32, color: Color) -> [usize; 3] {
+        let pitch = self.pitch(pitch);
+        let left = (cx * self.scale - columns as f32 * pitch / 2.0).round();
+        let top = (cy * self.scale - rows as f32 * pitch / 2.0).round();
+        let mut path = PathBuilder::new();
+        for (col, row) in (0..columns).flat_map(|c| (0..rows).map(move |r| (c, r))) {
+            let center = |i: usize| (i as f32 + 0.5) * pitch;
+            path.push_circle(left + center(col), top + center(row), pitch * 0.42);
+        }
+        self.fill(path, color, Transform::identity());
+        [left as usize, top as usize, pitch as usize]
+    }
+
     /// Text in the system font. (x, y) is the top-left corner. Returns the
     /// height it took, in logical pixels.
     pub fn paragraph(&mut self, fonts: &mut Fonts, text: &str, x: f32, y: f32, width: f32, style: Style) -> f32 {
@@ -175,6 +190,62 @@ impl Canvas {
         self.fill(on, color, Transform::identity());
 
         self.include_text(left, top, width.max(1.0), height);
+    }
+}
+
+/// A display of dots that changes many times a second. Each colour is drawn once
+/// for the whole display; after that, showing a picture is only copying dots.
+pub struct DotDisplay {
+    /// One finished picture per colour.
+    pictures: Vec<Pixmap>,
+    left: usize,
+    top: usize,
+    pitch: usize,
+    columns: usize,
+    rows: usize,
+}
+
+impl DotDisplay {
+    /// `background` draws what is behind the dots. The first colour is for dots
+    /// that are off.
+    pub fn new(
+        (width, height): (f32, f32),
+        scale: f32,
+        (columns, rows): (usize, usize),
+        pitch: f32,
+        colors: &[Color],
+        background: impl Fn(&mut Canvas),
+    ) -> Self {
+        let mut place = [0; 3];
+        let pictures = colors.iter().map(|&color| {
+            let mut c = Canvas::new(width, height, scale);
+            background(&mut c);
+            place = c.dots((columns, rows), width / 2.0, height / 2.0, pitch, color);
+            c.pixmap
+        });
+        let pictures = pictures.collect();
+        let [left, top, pitch] = place;
+        DotDisplay { pictures, left, top, pitch, columns, rows }
+    }
+
+    /// `color` gives the number of the colour for a column and row, counted
+    /// from the top left.
+    pub fn show(&self, color: impl Fn(usize, usize) -> usize) -> Pixmap {
+        let mut picture = self.pictures[0].clone();
+        let width = picture.width() as usize;
+        for (col, row) in (0..self.columns).flat_map(|c| (0..self.rows).map(move |r| (c, r))) {
+            let color = color(col, row);
+            if color == 0 {
+                continue;
+            }
+            let from = self.pictures[color].pixels();
+            for y in self.top + row * self.pitch..self.top + (row + 1) * self.pitch {
+                let start = y * width + self.left + col * self.pitch;
+                let line = start..start + self.pitch;
+                picture.pixels_mut()[line.clone()].copy_from_slice(&from[line]);
+            }
+        }
+        picture
     }
 }
 

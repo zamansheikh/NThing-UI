@@ -13,11 +13,13 @@ mod net;
 mod photos;
 mod sensors;
 mod shell;
+mod sound;
 
 use nthing::calendar::Date;
 use nthing::config::{Config, ThemeChoice};
 use nthing::online::{City, Holiday, Weather, next_holiday};
 use nthing::screen::{Area, keep_visible};
+use nthing::spectrum::{Bars, FLAT};
 use nthing::text::Fonts;
 use nthing::theme::Theme;
 use nthing::widgets::{Action, Drive, Kind, PHOTO_SIZE, Photo, Snapshot, Track, View};
@@ -58,6 +60,8 @@ enum Update {
     Photo(Photo),
     Weather(Option<Weather>),
     Holidays(Vec<Holiday>),
+    /// About 30 times a second while there is sound; `None` when it ends.
+    Bars(Option<Bars>),
     /// The user picked a photo folder.
     Folder(PathBuf),
 }
@@ -82,6 +86,7 @@ struct Workers {
     media: Sender<media::Message>,
     photos: Sender<photos::Request>,
     net: Sender<Option<City>>,
+    sound: Sender<bool>,
 }
 
 struct Widget {
@@ -107,6 +112,8 @@ struct App {
     news: Snapshot,
     holidays: Vec<Holiday>,
     quote_clicks: u64,
+    /// Whether the sound thread was told that the equalizer can be seen.
+    equalizer_in_view: bool,
     workers: Workers,
     widgets: [Widget; Kind::ALL.len()],
     drag: Option<Drag>,
@@ -222,7 +229,13 @@ pub fn run() {
             news: Snapshot::default(),
             holidays: vec![],
             quote_clicks: 0,
-            workers: Workers { media: media::start(courier), photos: photos::start(courier), net: net::start(courier) },
+            equalizer_in_view: false,
+            workers: Workers {
+                media: media::start(courier),
+                photos: photos::start(courier),
+                net: net::start(courier),
+                sound: sound::start(courier),
+            },
             widgets: std::array::from_fn(|_| Widget { hwnd: null_mut(), shown: None }),
             drag: None,
             taskbar_created: RegisterWindowMessageW(w!("TaskbarCreated")),
@@ -396,20 +409,52 @@ fn paint() {
         (a.theme, jobs)
     });
     for (kind, hwnd, view) in jobs {
-        let dpi = unsafe { GetDpiForWindow(hwnd) };
-        let next = (view, theme, dpi);
-        if dpi == 0 || with_app(|a| a.widgets[kind as usize].shown.as_ref() == Some(&next)) {
-            continue;
-        }
-        if kind == Kind::Photos {
-            let side = (PHOTO_SIZE * dpi as f32 / 96.0).round() as u32;
-            let _ = with_app(|a| a.workers.photos.send(photos::Request::Size(side)));
-        }
-        let canvas = FONTS.with_borrow_mut(|fonts| next.0.draw(&theme, fonts, dpi as f32 / 96.0));
-        if show_pixels(hwnd, &canvas.pixmap) {
-            with_app(|a| a.widgets[kind as usize].shown = Some(next));
-        }
+        paint_widget(kind, hwnd, view, theme);
     }
+}
+
+/// Does nothing if the same is on screen already.
+fn paint_widget(kind: Kind, hwnd: HWND, view: View, theme: Theme) {
+    let dpi = unsafe { GetDpiForWindow(hwnd) };
+    let next = (view, theme, dpi);
+    if dpi == 0 || with_app(|a| a.widgets[kind as usize].shown.as_ref() == Some(&next)) {
+        return;
+    }
+    if kind == Kind::Photos {
+        let side = (PHOTO_SIZE * dpi as f32 / 96.0).round() as u32;
+        let _ = with_app(|a| a.workers.photos.send(photos::Request::Size(side)));
+    }
+    let canvas = FONTS.with_borrow_mut(|fonts| next.0.draw(&theme, fonts, dpi as f32 / 96.0));
+    if show_pixels(hwnd, &canvas.pixmap) {
+        with_app(|a| a.widgets[kind as usize].shown = Some(next));
+    }
+}
+
+/// Tells the sound thread whether anybody can see the equalizer.
+fn watch_equalizer() {
+    let hwnd = with_app(|a| a.widgets[Kind::Equalizer as usize].hwnd);
+    let in_view = !hwnd.is_null() && is_in_view(hwnd);
+    with_app(|a| {
+        if a.equalizer_in_view != in_view {
+            a.equalizer_in_view = in_view;
+            let _ = a.workers.sound.send(in_view);
+        }
+    });
+}
+
+/// False when other windows, such as a maximised one or a game, cover the
+/// middle and all four corners.
+fn is_in_view(hwnd: HWND) -> bool {
+    let r = position_of(hwnd);
+    let (dx, dy) = ((r.right - r.left) / 5, (r.bottom - r.top) / 5);
+    let points = [
+        ((r.left + r.right) / 2, (r.top + r.bottom) / 2),
+        (r.left + dx, r.top + dy),
+        (r.right - dx, r.top + dy),
+        (r.left + dx, r.bottom - dy),
+        (r.right - dx, r.bottom - dy),
+    ];
+    points.into_iter().any(|(x, y)| unsafe { WindowFromPoint(POINT { x, y }) } == hwnd)
 }
 
 /// Hands the picture, with its transparency, to Windows.
@@ -514,6 +559,17 @@ fn show_menu() {
 }
 
 fn receive(update: Update) {
+    if let Update::Bars(bars) = update {
+        // Only this widget: reading everything else 30 times a second is waste.
+        let (hwnd, theme) = with_app(|a| {
+            a.news.bars = bars;
+            (a.widgets[Kind::Equalizer as usize].hwnd, a.theme)
+        });
+        if !hwnd.is_null() {
+            paint_widget(Kind::Equalizer, hwnd, View::Equalizer { bars: bars.unwrap_or(FLAT) }, theme);
+        }
+        return;
+    }
     if let Update::Folder(folder) = update {
         with_app(|a| {
             a.config.photo_folder = Some(folder);
@@ -527,7 +583,7 @@ fn receive(update: Update) {
         Update::Photo(photo) => a.news.photo = photo,
         Update::Weather(weather) => a.news.weather = weather,
         Update::Holidays(list) => a.holidays = list,
-        Update::Folder(_) => unreachable!("handled above"),
+        Update::Bars(_) | Update::Folder(_) => unreachable!("handled above"),
     });
     paint();
 }
@@ -580,7 +636,11 @@ fn place_all() {
 
 unsafe extern "system" fn controller_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
-        WM_TIMER | WM_REPAINT => paint(),
+        WM_TIMER => {
+            watch_equalizer();
+            paint();
+        }
+        WM_REPAINT => paint(),
         WM_TRAY if matches!(lparam as u32, WM_LBUTTONUP | WM_RBUTTONUP) => show_menu(),
         WM_SHOW_MENU => show_menu(),
         WM_UPDATE => {
