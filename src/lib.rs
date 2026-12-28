@@ -1,9 +1,11 @@
 //! Everything that does not touch Windows: readings, layout, drawing, settings.
 //! It builds on any system, so widgets can be previewed and tested without a PC.
 
+pub mod bar;
 pub mod calendar;
 pub mod canvas;
 pub mod config;
+pub mod dates;
 pub mod dots;
 pub mod icons;
 pub mod online;

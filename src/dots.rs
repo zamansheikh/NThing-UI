@@ -49,6 +49,7 @@ pub fn glyph(c: char) -> Glyph {
         ':' => [0b00000, 0b00000, 0b00100, 0b00000, 0b00100, 0b00000, 0b00000],
         '.' => [0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00100, 0b00100],
         '°' => [0b01000, 0b10100, 0b01000, 0b00000, 0b00000, 0b00000, 0b00000],
+        '+' => [0b00000, 0b00100, 0b00100, 0b11111, 0b00100, 0b00100, 0b00000],
         '/' => [0b00001, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b10000],
         '-' => [0b00000, 0b00000, 0b00000, 0b01110, 0b00000, 0b00000, 0b00000],
         _ => [0; ROWS],
@@ -80,7 +81,7 @@ mod tests {
 
     #[test]
     fn every_character_the_widgets_use_is_drawn_and_distinct() {
-        let used: Vec<char> = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%:./-°".chars().collect();
+        let used: Vec<char> = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%:./-+°".chars().collect();
         for (i, &a) in used.iter().enumerate() {
             assert_ne!(glyph(a), [0; ROWS], "{a} is blank");
             for &b in &used[..i] {

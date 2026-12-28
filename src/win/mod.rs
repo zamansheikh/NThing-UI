@@ -7,7 +7,10 @@
 //! `with_app` must not be held across a Windows call that can send messages:
 //! those arrive in the window procedures below, which use `with_app` too.
 
+mod apps;
+mod bar;
 mod dialogs;
+mod explorer;
 mod media;
 mod net;
 mod photos;
@@ -62,6 +65,8 @@ enum Update {
     Holidays(Vec<Holiday>),
     /// About 30 times a second while there is sound; `None` when it ends.
     Bars(Option<Bars>),
+    /// Open windows and volume, for the taskbar.
+    Taskbar(apps::BarNews),
     /// The user picked a photo folder.
     Folder(PathBuf),
 }
@@ -117,6 +122,10 @@ struct App {
     workers: Workers,
     widgets: [Widget; Kind::ALL.len()],
     drag: Option<Drag>,
+    /// Our taskbar, if it is turned on.
+    bar: Option<bar::BarWindow>,
+    /// Seconds until our taskbar may be started, right after start-up.
+    bar_due: Option<u32>,
     /// Sent by Explorer when it (re)starts.
     taskbar_created: u32,
     save_failed: bool,
@@ -178,6 +187,9 @@ impl App {
 }
 
 pub fn run() {
+    if explorer::run_as_guard() {
+        return;
+    }
     unsafe {
         // The handle is kept open for the life of the process on purpose.
         CreateMutexW(null(), 0, w!("Local\\NThing-UI"));
@@ -187,7 +199,12 @@ pub fn run() {
 
         let module = GetModuleHandleW(null());
         let cursor = LoadCursorW(null_mut(), IDC_ARROW);
-        for (name, proc) in [(CONTROLLER_CLASS, controller_proc as _), (WIDGET_CLASS, widget_proc as _)] {
+        let classes = [
+            (CONTROLLER_CLASS, controller_proc as _),
+            (WIDGET_CLASS, widget_proc as _),
+            (bar::CLASS, bar::bar_proc as _),
+        ];
+        for (name, proc) in classes {
             let class = WNDCLASSW {
                 lpfnWndProc: Some(proc),
                 hInstance: module,
@@ -238,6 +255,8 @@ pub fn run() {
             },
             widgets: std::array::from_fn(|_| Widget { hwnd: null_mut(), shown: None }),
             drag: None,
+            bar: None,
+            bar_due: None,
             taskbar_created: RegisterWindowMessageW(w!("TaskbarCreated")),
             save_failed: false,
         };
@@ -248,6 +267,10 @@ pub fn run() {
         shell::add_tray(controller);
         sync();
         watch_drives(courier);
+        bar::repair();
+        if with_app(|a| a.config.taskbar) {
+            with_app(|a| a.bar_due = Some(explorer::SETTLE));
+        }
         SetTimer(controller, 1, 1000, None);
 
         let mut msg = MSG::default();
@@ -255,6 +278,7 @@ pub fn run() {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
+        bar::turn_off();
     }
 }
 
@@ -356,6 +380,11 @@ fn send_to_bottom(hwnd: HWND) {
 
 fn move_to(hwnd: HWND, (x, y): (i32, i32)) {
     unsafe { SetWindowPos(hwnd, null_mut(), x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) };
+}
+
+fn move_window(hwnd: HWND, to: Area) {
+    let flags = SWP_NOZORDER | SWP_NOACTIVATE;
+    unsafe { SetWindowPos(hwnd, null_mut(), to.left, to.top, to.right - to.left, to.bottom - to.top, flags) };
 }
 
 fn position_of(hwnd: HWND) -> RECT {
@@ -551,7 +580,9 @@ fn show_menu() {
         }
         Command::City => choose_city(),
         Command::PhotoFolder => choose_folder(),
+        Command::Taskbar => toggle_taskbar(),
         Command::Quit => {
+            bar::turn_off();
             shell::remove_tray(controller);
             unsafe { PostQuitMessage(0) };
         }
@@ -570,6 +601,9 @@ fn receive(update: Update) {
         }
         return;
     }
+    if let Update::Taskbar(news) = update {
+        return bar::receive(news);
+    }
     if let Update::Folder(folder) = update {
         with_app(|a| {
             a.config.photo_folder = Some(folder);
@@ -583,9 +617,20 @@ fn receive(update: Update) {
         Update::Photo(photo) => a.news.photo = photo,
         Update::Weather(weather) => a.news.weather = weather,
         Update::Holidays(list) => a.holidays = list,
-        Update::Bars(_) | Update::Folder(_) => unreachable!("handled above"),
+        Update::Bars(_) | Update::Taskbar(_) | Update::Folder(_) => unreachable!("handled above"),
     });
     paint();
+}
+
+fn toggle_taskbar() {
+    let on = if with_app(|a| a.config.taskbar) {
+        bar::turn_off();
+        false
+    } else {
+        bar::confirm() && bar::turn_on()
+    };
+    with_app(|a| a.config.taskbar = on);
+    save();
 }
 
 fn choose_city() {
@@ -639,10 +684,12 @@ unsafe extern "system" fn controller_proc(hwnd: HWND, msg: u32, wparam: WPARAM, 
         WM_TIMER => {
             watch_equalizer();
             paint();
+            bar::tick();
         }
         WM_REPAINT => paint(),
         WM_TRAY if matches!(lparam as u32, WM_LBUTTONUP | WM_RBUTTONUP) => show_menu(),
         WM_SHOW_MENU => show_menu(),
+        explorer::WM_TASKBAR_SHOWN => bar::windows_taskbar_shown(),
         WM_UPDATE => {
             // SAFETY: only `Courier::send` sends this, with a box it gave up.
             receive(*unsafe { Box::from_raw(lparam as *mut Update) });
@@ -666,11 +713,17 @@ unsafe extern "system" fn controller_proc(hwnd: HWND, msg: u32, wparam: WPARAM, 
                 a.read_preferences();
                 a.drag.is_some()
             });
-            if dragging { paint() } else { place_all() }
+            if dragging {
+                paint()
+            } else {
+                place_all()
+            }
+            bar::tick();
         }
         _ if APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.taskbar_created == msg)) => {
             // Explorer is back: give it the tray icon and the widgets again.
             shell::add_tray(hwnd);
+            bar::explorer_restarted();
             let open = with_app(|a| a.widgets.each_ref().map(|w| w.hwnd));
             for widget in open.into_iter().filter(|w| !w.is_null()) {
                 unsafe { SetWindowLongPtrW(widget, GWLP_HWNDPARENT, desktop() as isize) };

@@ -11,6 +11,10 @@ Free and open source under the [MIT licence](LICENSE).
 **Widgets:** clock, date, battery, memory, storage, music, equalizer, weather, photos, calendar with the
 next public holiday, and quotes.
 
+**Taskbar (optional):** replaces the one of Windows with round buttons in the same style.
+
+![The taskbar in dark and light](assets/taskbar.png)
+
 ## Use
 
 Needs 64-bit Windows 10 (version 1809 or later) or 11. Run `nthing-ui.exe`; the widgets appear on the right
@@ -30,6 +34,23 @@ certificate. Click **More info**, then **Run anyway**, or build the program your
   the next one. OneDrive photos that are only in the cloud are skipped, not downloaded.
 - **Quotes** change every hour, or when you click.
 - The clock, the first day of the week and the theme follow your Windows settings.
+
+### The taskbar
+
+It is off until you choose **NThing taskbar** in the menu. It then takes the place of the Windows taskbar on
+your main screen; other screens keep theirs.
+
+- **Click** an app to open it, bring it to the front or put it away. **Middle-click** opens another window.
+- **Right-click** an app to keep it on the taskbar, remove it or close it. Right-click anywhere else for the
+  menu.
+- **Scroll** over the speaker to change the volume; click it to mute.
+- **The arrow** shows the Windows taskbar for a moment, for example for the small icons next to its clock.
+
+The Windows taskbar comes back when you turn this off or quit. No Windows setting is changed. While it is
+hidden, a second small `nthing-ui.exe` process waits and brings it back if the program ever crashes. Should
+it still be missing, start NThing UI again, or restart "Windows Explorer" in Task Manager.
+
+It cannot replace a Windows taskbar that hides itself or stands at the side of the screen.
 
 Settings are in `%APPDATA%\NThing-UI\config.json`. To uninstall, turn off "Start with Windows", quit,
 and delete the `.exe` and that folder.
@@ -64,16 +85,19 @@ Drawing is separate from Windows, so the design and the tests run on any compute
 ```sh
 cargo test
 cargo run --example preview -- preview.png 1.5   # every widget as a picture, at 150% scale
+cargo run --example preview_bar -- bar.png 1.5   # the taskbar
 cargo run --example icon                         # redraws assets/app.ico
 ```
 
 | File | Contents |
 |---|---|
 | `src/widgets.rs` | What each widget shows, how it looks and what a click does |
+| `src/bar.rs` | The taskbar: which apps, where, and how it looks |
 | `src/dots.rs`, `src/icons.rs` | The dot-matrix alphabet and pictures |
 | `src/text.rs` | Words in the system's fonts, for any language |
 | `src/spectrum.rs` | Turning sound into equalizer bars |
 | `src/online.rs` | Reading weather, city and holiday replies |
+| `src/win/explorer.rs` | Hiding the Windows taskbar and bringing it back |
 | `src/win/` | Windows only: windows, menu, dialogs, media, sound, photos, downloads |
 | `assets/quotes.txt` | The quotes |
 
@@ -81,6 +105,8 @@ To add a widget, add a `Kind` and a `View` in `src/widgets.rs`, and its data in 
 
 To add a quote, find it word for word in a book on [Project Gutenberg](https://www.gutenberg.org) first.
 Many famous quotes were never said by the person they are credited to.
+
+To try the taskbar under Wine, build with `--features wine`.
 
 ## Check on a real PC before a release
 
@@ -92,6 +118,12 @@ Wine cannot show these:
 - Music shows the song from Spotify and from a browser, and the three buttons work.
 - The equalizer moves with music, stops about three seconds after it, and follows a switch to headphones.
   In Task Manager the program uses next to no CPU while the equalizer is still.
+- The taskbar, on Windows 10 and 11:
+  - It covers exactly the place of the Windows one, and maximised windows end above it.
+  - Icons are right for normal programs and for store apps. Start, search and the clock open.
+  - The Start menu does not bring the Windows taskbar back. Films and games are not covered.
+  - The Windows taskbar returns after turning ours off, quitting, and "End task" in Task Manager.
+  - Restarting Explorer leaves one working taskbar, and so does signing out and in.
 - The photo folder window opens in front and accepts typing.
 - A laptop shows the right battery level, and "charging" when plugged in.
 - Dragging a widget between monitors with different scales redraws it sharply.

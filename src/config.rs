@@ -1,5 +1,6 @@
 //! Settings: which widgets are on, where they are, and the theme.
 
+use crate::bar::Pin;
 use crate::online::City;
 use crate::widgets::Kind;
 use serde::{Deserialize, Serialize};
@@ -38,6 +39,10 @@ pub struct Config {
     /// For weather and holidays. Without it the program never goes online.
     pub city: Option<City>,
     pub photo_folder: Option<PathBuf>,
+    /// Whether our taskbar replaces the one of Windows.
+    pub taskbar: bool,
+    /// Apps that stay on the taskbar.
+    pub pins: Vec<Pin>,
     pub widgets: BTreeMap<Kind, Placement>,
 }
 
@@ -91,6 +96,8 @@ mod tests {
         c.edit(Kind::Clock).position = Some((-1200, 40));
         c.edit(Kind::Ram).visible = false;
         c.photo_folder = Some("/photos/ঈদ".into());
+        c.taskbar = true;
+        c.pins = vec![Pin { key: "a".into(), name: "A".into(), target: "C:\\a.exe".into() }];
         c.city = Some(City {
             name: "Dhaka".into(),
             region: String::new(),
@@ -127,5 +134,6 @@ mod tests {
         let c: Config = serde_json::from_str(r#"{"widgets":{"clock":{"position":[5,6]}}}"#).unwrap();
         assert_eq!(c.get(Kind::Clock), Placement { visible: true, position: Some((5, 6)) });
         assert_eq!(c.theme, ThemeChoice::System);
+        assert!(!c.taskbar, "the Windows taskbar is only replaced when asked");
     }
 }

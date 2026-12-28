@@ -51,6 +51,7 @@ pub enum Command {
     ResetPositions,
     City,
     PhotoFolder,
+    Taskbar,
     Quit,
 }
 
@@ -82,6 +83,7 @@ pub fn menu(hwnd: HWND, config: &Config) -> Option<Command> {
         add(menu, &format!("City: {city}…"), false, Command::City);
         add(menu, "Photo folder…", false, Command::PhotoFolder);
         AppendMenuW(menu, MF_SEPARATOR, 0, null());
+        add(menu, "NThing taskbar", config.taskbar, Command::Taskbar);
         add(menu, "Start with Windows", autostart_command().is_some(), Command::Autostart);
         add(menu, "Reset positions", false, Command::ResetPositions);
         AppendMenuW(menu, MF_SEPARATOR, 0, null());
@@ -95,6 +97,27 @@ pub fn menu(hwnd: HWND, config: &Config) -> Option<Command> {
         PostMessageW(hwnd, WM_NULL, 0, 0);
         DestroyMenu(menu);
         (id as usize).checked_sub(1).and_then(|i| commands.get(i).copied())
+    }
+}
+
+/// Shows a simple menu at the mouse. `None` items are lines between the others.
+/// Returns the index of the chosen one.
+pub fn choose(hwnd: HWND, items: &[Option<String>]) -> Option<usize> {
+    unsafe {
+        let menu = CreatePopupMenu();
+        for (i, item) in items.iter().enumerate() {
+            match item {
+                Some(text) => AppendMenuW(menu, MF_STRING, i + 1, wide(&text.replace('&', "&&")).as_ptr()),
+                None => AppendMenuW(menu, MF_SEPARATOR, 0, null()),
+            };
+        }
+        let mut p = POINT::default();
+        GetCursorPos(&mut p);
+        SetForegroundWindow(hwnd);
+        let id = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, p.x, p.y, 0, hwnd, null());
+        PostMessageW(hwnd, WM_NULL, 0, 0);
+        DestroyMenu(menu);
+        (id as usize).checked_sub(1)
     }
 }
 

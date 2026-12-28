@@ -126,6 +126,30 @@ pub const PICTURE: &Icon = &[
     "###########",
 ];
 
+pub const START: &Icon =
+    &["##.##.##", "##.##.##", "........", "##.oo.##", "##.oo.##", "........", "##.##.##", "##.##.##"];
+
+pub const SEARCH: &Icon = &[
+    "..####...",
+    ".#....#..",
+    "#......#.",
+    "#......#.",
+    "#......#.",
+    "#......#.",
+    ".#....#..",
+    "..####o..",
+    ".......o.",
+    "........o",
+];
+
+pub const UP: &Icon = &["....#....", "...###...", "..##.##..", ".##...##.", "##.....##"];
+
+pub const SPEAKER: &Icon =
+    &["...#......", "..##...o..", "####....o.", "####.o..o.", "####.o..o.", "####....o.", "..##...o..", "...#......"];
+
+pub const MUTED: &Icon =
+    &["...#......", "..##......", "####.o...o", "####..o.o.", "####...o..", "####..o.o.", "..##.o...o", "...#......"];
+
 pub const PIN: &Icon = &[
     "..#####..",
     ".#######.",
@@ -145,7 +169,7 @@ mod tests {
     #[test]
     fn every_row_of_an_icon_has_the_same_width() {
         let skies = [Sky::Clear, Sky::PartlyCloudy, Sky::Cloudy, Sky::Fog, Sky::Rain, Sky::Snow, Sky::Storm];
-        let mut icons = vec![PICTURE, PIN, weather(Sky::Clear, false)];
+        let mut icons = vec![PICTURE, PIN, START, SEARCH, UP, SPEAKER, MUTED, weather(Sky::Clear, false)];
         icons.extend(skies.map(|s| weather(s, true)));
         for icon in icons {
             assert!(icon.iter().all(|row| row.len() == icon[0].len()), "{icon:#?}");

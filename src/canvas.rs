@@ -4,7 +4,7 @@ use crate::dots;
 use crate::icons::Icon;
 use crate::text::{Fonts, Style};
 use tiny_skia::{
-    Color, FillRule, FilterQuality, Paint, Path, PathBuilder, Pattern, Pixmap, Rect, SpreadMode, Transform,
+    Color, FillRule, FilterQuality, Paint, Path, PathBuilder, Pattern, Pixmap, PixmapPaint, Rect, SpreadMode, Transform,
 };
 
 #[derive(Clone, Copy)]
@@ -62,6 +62,16 @@ impl Canvas {
         self.pixmap.fill_path(&path, &paint, FillRule::Winding, scale, None);
     }
 
+    /// A square picture centred on (cx, cy), scaled to `size`.
+    pub fn image(&mut self, image: &Pixmap, cx: f32, cy: f32, size: f32) {
+        let size = (size * self.scale).round();
+        let (x, y) = ((cx * self.scale - size / 2.0).round(), (cy * self.scale - size / 2.0).round());
+        let (sx, sy) = (size / image.width() as f32, size / image.height() as f32);
+        let paint = PixmapPaint { quality: FilterQuality::Bilinear, ..Default::default() };
+        let place = Transform::from_row(sx, 0.0, 0.0, sy, x, y);
+        self.pixmap.draw_pixmap(0, 0, image.as_ref(), &paint, place, None);
+    }
+
     pub fn polygon(&mut self, points: &[(f32, f32)], color: Color) {
         let mut p = PathBuilder::new();
         for (i, &(x, y)) in points.iter().enumerate() {
@@ -80,8 +90,14 @@ impl Canvas {
             let mut p = PathBuilder::new();
             for (row, line) in icon.iter().enumerate() {
                 for (col, _) in line.chars().enumerate().filter(|&(_, c)| c == mark) {
-                    let center = |i: usize| (i as f32 + 0.5) * pitch;
-                    p.push_circle(left + center(col), top + center(row), pitch * 0.42);
+                    let at = |i: usize| i as f32 * pitch;
+                    // As with text: tiny round dots would only look blurred.
+                    if pitch < 4.0 {
+                        p.push_rect(Rect::from_xywh(left + at(col), top + at(row), pitch, pitch).expect("has a size"));
+                    } else {
+                        let half = pitch / 2.0;
+                        p.push_circle(left + at(col) + half, top + at(row) + half, pitch * 0.42);
+                    }
                 }
             }
             self.fill(p, color, Transform::identity());

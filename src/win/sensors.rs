@@ -6,7 +6,9 @@ use windows_sys::Win32::Foundation::{ERROR_SUCCESS, SYSTEMTIME};
 use windows_sys::Win32::Globalization::{GetLocaleInfoEx, LOCALE_SSHORTTIME};
 use windows_sys::Win32::Storage::FileSystem::{GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives};
 use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
-use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegGetValueW};
+use windows_sys::Win32::System::Registry::{
+    HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegGetValueW,
+};
 use windows_sys::Win32::System::SystemInformation::{GetLocalTime, GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows_sys::w;
 
@@ -102,6 +104,25 @@ pub fn first_weekday() -> u8 {
         day @ 0x30..=0x36 if found => ((day - 0x30 + 1) % 7) as u8,
         _ => 0,
     }
+}
+
+/// Windows 11 still calls itself 10; only the build number tells.
+pub fn is_windows_11() -> bool {
+    let mut text = [0u16; 16];
+    let mut bytes = size_of_val(&text) as u32;
+    unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            w!("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"),
+            w!("CurrentBuildNumber"),
+            RRF_RT_REG_SZ,
+            null_mut(),
+            text.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    let end = text.iter().position(|&c| c == 0).unwrap_or(0);
+    String::from_utf16_lossy(&text[..end]).parse::<u32>().is_ok_and(|build| build >= 22_000)
 }
 
 pub fn windows_uses_light_theme() -> bool {

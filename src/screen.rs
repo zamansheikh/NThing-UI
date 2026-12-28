@@ -31,6 +31,14 @@ pub fn keep_visible(position: (i32, i32), size: (i32, i32), monitors: &[Area]) -
     (x.min(near.right - size.0).max(near.left), y.min(near.bottom - size.1).max(near.top))
 }
 
+/// The strip kept free at the bottom or top of a monitor. `None` if there is
+/// none, or if it is at a side.
+pub fn space_beside(monitor: Area, work: Area) -> Option<Area> {
+    let bottom = Area { top: work.bottom, ..monitor };
+    let top = Area { bottom: work.top, ..monitor };
+    [bottom, top].into_iter().find(|a| a.bottom - a.top >= 24)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,6 +64,17 @@ mod tests {
     fn a_widget_larger_than_the_screen_starts_at_its_corner() {
         let tiny = Area { left: 10, top: 10, right: 100, bottom: 100 };
         assert_eq!(keep_visible((500, 500), (180, 180), &[tiny]), (10, 10));
+    }
+
+    #[test]
+    fn finds_the_space_of_the_taskbar() {
+        let monitor = Area { left: 0, top: 0, right: 1920, bottom: 1080 };
+        assert_eq!(space_beside(monitor, MAIN), Some(Area { top: 1040, ..monitor }));
+        assert_eq!(space_beside(monitor, Area { top: 40, ..monitor }), Some(Area { bottom: 40, ..monitor }));
+        assert_eq!(space_beside(monitor, monitor), None);
+        assert_eq!(space_beside(monitor, Area { left: 62, ..monitor }), None);
+        // The two free pixels of a taskbar that hides itself are no place.
+        assert_eq!(space_beside(monitor, Area { bottom: 1078, ..monitor }), None);
     }
 
     #[test]
