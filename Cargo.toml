@@ -1,0 +1,63 @@
+[package]
+name = "nthing-ui"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Dot-matrix desktop widgets for Windows"
+license = "MIT"
+repository = "https://github.com/zamansheikh/NThing-UI"
+publish = false
+
+[lib]
+name = "nthing"
+
+[dependencies]
+cosmic-text = { version = "0.19", default-features = false, features = ["std", "swash"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.101", features = [
+    "Foundation",
+    "Media_Control",
+    "Win32_Foundation",
+    "Win32_Graphics_Imaging",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+] }
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_Networking_WinHttp",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tiny-skia = { version = "0.12", features = ["png-format"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Drawing is far too slow unoptimised, which would drag out the tests.
+[profile.dev.package."*"]
+opt-level = 2

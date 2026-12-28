@@ -1,92 +1,99 @@
+# NThing UI for Windows
 
-<img src="Images/banner.png#gh-light-mode-only" width="1080" alt="Logo" align="center">
-<img src="Images/banner.png#gh-dark-mode-only" width="1080" alt="Logo" align="center">
+Dot-matrix desktop widgets in one small `.exe`. No Rainmeter, no installer, nothing else to download.
+Free and open source under the [MIT licence](LICENSE).
 
- <h1 align="center">NThing UI</h1>
+**[Download nthing-ui.exe](https://github.com/zamansheikh/NThing-UI/releases/latest/download/nthing-ui.exe)**
+([all releases](https://github.com/zamansheikh/NThing-UI/releases))
 
-<div align="center">
-  A rainmeter based project featuring NothingOS inspired widgets, taskbar, menus and more for your Windows desktops. Works on Windows 7 and above. 
-</div>
-<h3 align="center">
-<a href="https://github.com/zamansheikh/NThing-UI/releases/latest">Download NThing UI</a>
-<br> </br>
+![The widgets in dark and light](assets/preview.png)
 
-<p align="center">
-  <a href="https://github.com/zamansheikh/NThing-UI/stargazers"><img src="https://img.shields.io/github/stars/zamansheikh/NThing-UI?colorA=1b1b1b&colorB=e2201f&style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KPHBhdGggZD0iTTIzNS4yNCw4NC4zOGwtMjguMDYsMjMuNjgsOC41NiwzNS4zOWExMy4zNCwxMy4zNCwwLDAsMS01LjA5LDEzLjkxLDEzLjU0LDEzLjU0LDAsMCwxLTE1LC42OUwxNjQsMTM5bC0zMS42NSwxOS4wNmExMy41MSwxMy41MSwwLDAsMS0xNS0uNjksMTMuMzIsMTMuMzIsMCwwLDEtNS4xLTEzLjkxbDguNTYtMzUuMzlMOTIuNzYsODQuMzhhMTMuMzksMTMuMzksMCwwLDEsNy42Ni0yMy41OGwzNi45NC0yLjkyLDE0LjIxLTMzLjY2YTEzLjUxLDEzLjUxLDAsMCwxLDI0Ljg2LDBsMTQuMjEsMzMuNjYsMzYuOTQsMi45MmExMy4zOSwxMy4zOSwwLDAsMSw3LjY2LDIzLjU4Wk04OC4xMSwxMTEuODlhOCw4LDAsMCwwLTExLjMyLDBMMTguMzQsMTcwLjM0YTgsOCwwLDAsMCwxMS4zMiwxMS4zMmw1OC40NS01OC40NUE4LDgsMCwwLDAsODguMTEsMTExLjg5Wm0tLjUsNjEuMTlMMzQuMzQsMjI2LjM0YTgsOCwwLDAsMCwxMS4zMiwxMS4zMmw1My4yNi01My4yN2E4LDgsMCwwLDAtMTEuMzEtMTEuMzFabTczLTEtNTQuMjksNTQuMjhhOCw4LDAsMCwwLDExLjMyLDExLjMybDU0LjI4LTU0LjI4YTgsOCwwLDAsMC0xMS4zMS0xMS4zMloiIHN0eWxlPSJmaWxsOiAjQ0FEM0Y1OyIvPgo8L3N2Zz4="></a>
-  <a href="https://github.com/zamansheikh/NThing-UI/releases/latest"><img src="https://img.shields.io/github/v/release/zamansheikh/NThing-UI?colorA=1b1b1b&colorB=e2201f&style=for-the-badge&logo=github&logoColor=cad3f5"></a>
-  <a href="https://github.com/zamansheikh/NThing-UI/issues"><img src="https://img.shields.io/github/issues/zamansheikh/NThing-UI?colorA=1b1b1b&colorB=e2201f&style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KPHBhdGggZD0iTTIxNiwzMlYxOTJhOCw4LDAsMCwxLTgsOEg3MmExNiwxNiwwLDAsMC0xNiwxNkgxOTJhOCw4LDAsMCwxLDAsMTZINDhhOCw4LDAsMCwxLTgtOFY1NkEzMiwzMiwwLDAsMSw3MiwyNEgyMDhBOCw4LDAsMCwxLDIxNiwzMloiIHN0eWxlPSJmaWxsOiAjQ0FEM0Y1OyIvPgo8L3N2Zz4="></a>
- <img alt="total-downloads" src="https://img.shields.io/github/downloads/zamansheikh/NThing-UI/total?style=for-the-badge&color=e2201f&labelColor=1b1b1b&logo=total&logoColor=ffffff">
+**Widgets:** clock, date, battery, memory, storage, music, weather, photos, calendar with the next public
+holiday, and quotes.
 
-</p>
+## Use
 
-<p align="center">
-  <a href="https://t.me/zamansheikh">
-    <img src="https://img.shields.io/endpoint?&style=for-the-badge&colorA=303038&colorB=d4d3d8&logo=telegram&logoColor=cad3f5&url=https%3A%2F%2Ftg.sumanjay.workers.dev%2Fzamansheikh" alt="Telegram">
-  </a>
-</p>
+Needs 64-bit Windows 10 (version 1809 or later) or 11. Run `nthing-ui.exe`; the widgets appear on the right
+of the desktop.
 
-# Features of NThing UI
+The first time, Windows may say it "protected your PC". That is because the file is not signed with a paid
+certificate. Click **More info**, then **Run anyway**, or build the program yourself as shown below.
 
-- **Clock:** Shows time of your region with 6 different styles.
-- **Date:** Shows current date with 3 different styles.
-- **Weather:** Shows weather of your location with 4 different styles.
-- **Music:** Displays current music playing along with album art, song and artist name with 4 different styles + Circular Equalizer visualizer.
-- **Battery:** Displays current battery level of your pc, along with some more battery related info with 4 different styles.
-- **Events:** Shows upcoming holiday events along with their dates and time with 4 different styles.
-- **Monitor:** Shows status of RAM, CPU, HDD and SWAP memory with 7 different styles.
-- **Photos:** Slideshow of all random photos from your chosen photo library/folder with 4 different styles.
-- **Quotes & Facts:** Shows random quotes & facts to motivate you & brainstorm your knowledge with 2 different styles.
-- **Taskbar:** A custom NothingOS inspired taskbar to fit the overall aesthetics.
-- **Start Menu:** A custom NothingOS start menu to replace boring default one.
-- **Power Menu:** A custom NothingOS power menu to ease out your way to shut down computer.
-- **Tools Menu:** A custom NothingOS tools menu with useful quick tiles/settings replacing your windows+A key.
-- **Wallpapers:** 30 exclusive NothingOS inspired wallpapers.
-- **Dynamic Theme:** A custom dynamic theme which auto adapts to your wallpaper color.
+- **Move** a widget by dragging it. Its place is remembered.
+- **Right-click** a widget, or click the tray icon, for the menu: show or hide widgets, light or dark theme,
+  city, photo folder, start with Windows, reset positions, quit.
+- **Music** shows and controls whatever is playing: Spotify, a browser, most players.
+- **Weather and holidays** start once you click the weather widget and choose your city.
+- **Photos** shows a new picture every minute from the folder you choose, subfolders included. Click it for
+  the next one. OneDrive photos that are only in the cloud are skipped, not downloaded.
+- **Quotes** change every hour, or when you click.
+- The clock, the first day of the week and the theme follow your Windows settings.
 
+Settings are in `%APPDATA%\NThing-UI\config.json`. To uninstall, turn off "Start with Windows", quit,
+and delete the `.exe` and that folder.
 
-# Screenshots
+## Privacy
 
-<p align="center">
-  <img src='Images/ss1.png' width='700'>
-  <img src='Images/ss2.png' width='700'>
-  <img src='Images/ss3.png' width='700'>
-  <img src='Images/ss4.png' width='700'>
-  <img src='Images/ss5.png' width='700'>
-  <img src='Images/ss6.png' width='700'>
-  <img src='Images/ss7.png' width='700'>
-  <img src='Images/ss8.png' width='700'>
-  <img src='Images/ss9.png' width='700'>	
-</p>
+There are no accounts, no tracking and no ads. The program stays offline until you choose a city. Then it
+sends:
 
-# Important Notes
+| To | What | When |
+|---|---|---|
+| Open-Meteo | The city name you search for | When you press Search |
+| Open-Meteo | The city's position, to about a kilometre | Every 30 minutes |
+| Google Calendar | Your city's country, to get its holiday calendar | Once a day |
 
-- Notes related to widgets and taskbar are shared in txt file inside the zip, do read them before installing skin.
-  <br> </br>
-- **Sizing**: DO NOT TRY TO RESIZE WIDGETS BY EDITING SKIN FILES OR VARIABLE FILES, THIS MAY BREAK YOUR WIDGET.
+To stop this, open "City" in the menu, clear the name and press the button.
 
+## Build
 
-# Installation
+| On | Command | Result |
+|---|---|---|
+| Windows | `cargo build --release` | `target\release\nthing-ui.exe` |
+| macOS or Linux, with Docker | `./build-exe.sh` | `dist/nthing-ui.exe` |
 
-1. Install/ Update [Rainmeter for Windows](https://www.rainmeter.net/).
-2. Download the [latest release of NThing UI](https://github.com/zamansheikh/NThing-UI/releases/latest).
-3. Double click the downloaded `.rmskin` file and it should open the skin install dialog.
-   > If you have a portable Rainmeter install, your file may not open by default by the skin installer. If so, open the `.rmskin` file with the `SkinInstaller.exe` file in the Rainmeter install directory.<br>
-   > ![Untitled-1 Large](https://github.com/user-attachments/assets/799a7b9f-bff5-49c1-aa91-d9741b86abbd)
+## Work on it
 
-4. Continue with on screen options and you are done! In case your skin didn't load on install, open Rainmeter skin manager and manually load the skin and layouts.
-   > ![SkinInstaller_IEwbSMPiNM Medium](https://github.com/user-attachments/assets/a48c39c7-5ac3-48f7-b669-484387b25e07)
+Drawing is separate from Windows, so the design and the tests run on any computer:
 
-# Credits
-1. [Gadgets by SilverAzide](https://github.com/SilverAzide/Gadgets) for Weather widgets.
-2. Rainmeter forum community to help fix some issues.
-3. A bit of google and AI for ideas and suggestions.
-4. All testers for early testing of the project.
+```sh
+cargo test
+cargo run --example preview -- preview.png 1.5   # every widget as a picture, at 150% scale
+cargo run --example icon                         # redraws assets/app.ico
+```
 
-# Feedback 
-If you find any bugs or want to add suggestions, please open a new [issue](https://github.com/zamansheikh/NThing-UI/issues/new) or text me on Telegram [@ZamanSheikh](https://t.me/zamansheikh_error)
+| File | Contents |
+|---|---|
+| `src/widgets.rs` | What each widget shows, how it looks and what a click does |
+| `src/dots.rs`, `src/icons.rs` | The dot-matrix alphabet and pictures |
+| `src/text.rs` | Words in the system's fonts, for any language |
+| `src/online.rs` | Reading weather, city and holiday replies |
+| `src/win/` | Windows only: windows, menu, dialogs, media, photos, downloads |
+| `assets/quotes.txt` | The quotes |
 
-**Do star this repo to show your support and share as well, means a lot**. Thanks, see yaa 💝
+To add a widget, add a `Kind` and a `View` in `src/widgets.rs`, and its data in `src/win/`.
 
-<p align="center">
-	<img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/footers/gray0_ctp_on_line.svg?sanitize=true" />
-</p>
+To add a quote, find it word for word in a book on [Project Gutenberg](https://www.gutenberg.org) first.
+Many famous quotes were never said by the person they are credited to.
+
+## Check on a real PC before a release
+
+Wine cannot show these:
+
+- "Show desktop" (Win+D) leaves the widgets visible.
+- Widgets start behind windows that are already open.
+- Restarting Explorer from Task Manager brings back the widgets and the tray icon.
+- Music shows the song from Spotify and from a browser, and the three buttons work.
+- The photo folder window opens in front and accepts typing.
+- A laptop shows the right battery level, and "charging" when plugged in.
+- Dragging a widget between monitors with different scales redraws it sharply.
+- "Start with Windows" works after signing out and in.
+
+## Credits
+
+- Weather and city search: [Open-Meteo](https://open-meteo.com) (CC BY 4.0), free for non-commercial use.
+- Holidays: Google's public holiday calendars.
+- Quotes: checked against the books on Project Gutenberg.
+- Open source libraries in the program: [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
+
+Versions before 0.2.0 were Rainmeter skins. They are no longer maintained.

@@ -1,0 +1,49 @@
+# One quote per line: quote | author | book | Project Gutenberg number.
+# Only add quotes you have found word for word in the book itself.
+The universe is transformation: life is opinion. | Marcus Aurelius | Meditations | 15877
+The best way of avenging thyself is not to become like the wrong-doer. | Marcus Aurelius | Meditations | 15877
+If it is not right, do not do it: if it is not true, do not say it. | Marcus Aurelius | Meditations | 15877
+Very little indeed is necessary for living a happy life. | Marcus Aurelius | Meditations | 15877
+Men are disturbed not by things, but by the views which they take of things. | Epictetus | Enchiridion | 45109
+To go beyond is as wrong as to fall short. | Confucius | Analects | 3330
+Learning without thought is labour lost; thought without learning is perilous. | Confucius | Analects | 3330
+To see what is right and not to do it is want of courage. | Confucius | Analects | 3330
+The journey of a thousand li commenced with a single step. | Lao Tzu | Tao Te Ching | 216
+He who knows other men is discerning; he who knows himself is intelligent. | Lao Tzu | Tao Te Ching | 216
+There is nothing either good or bad, but thinking makes it so. | William Shakespeare | Hamlet | 1524
+Our doubts are traitors, and make us lose the good we oft might win by fearing to attempt. | William Shakespeare | Measure for Measure | 1530
+The fool doth think he is wise, but the wise man knows himself to be a fool. | William Shakespeare | As You Like It | 1523
+Nothing great was ever achieved without enthusiasm. | Ralph Waldo Emerson | Essays | 2944
+The only way to have a friend is to be one. | Ralph Waldo Emerson | Essays | 2944
+Nothing can bring you peace but yourself. | Ralph Waldo Emerson | Essays | 2944
+Things do not change; we change. | Henry David Thoreau | Walden | 205
+Only that day dawns to which we are awake. | Henry David Thoreau | Walden | 205
+Our life is frittered away by detail. | Henry David Thoreau | Walden | 205
+Rather than love, than money, than fame, give me truth. | Henry David Thoreau | Walden | 205
+The truth is rarely pure and never simple. | Oscar Wilde | The Importance of Being Earnest | 844
+We are all in the gutter, but some of us are looking at the stars. | Oscar Wilde | Lady Windermere's Fan | 790
+There is nothing in the world so irresistibly contagious as laughter and good-humour. | Charles Dickens | A Christmas Carol | 46
+If you shed tears when you miss the sun, you also miss the stars. | Rabindranath Tagore | Stray Birds | 6524
+We read the world wrong and say that it deceives us. | Rabindranath Tagore | Stray Birds | 6524
+Let life be beautiful like summer flowers and death like autumn leaves. | Rabindranath Tagore | Stray Birds | 6524
+Work is love made visible. | Kahlil Gibran | The Prophet | 58585
+Yesterday is but today’s memory and tomorrow is today’s dream. | Kahlil Gibran | The Prophet | 58585
+It is when you give of yourself that you truly give. | Kahlil Gibran | The Prophet | 58585
+Without music life would be a mistake. | Friedrich Nietzsche | Twilight of the Idols | 52263
+The heart has its reasons, which reason does not know. | Blaise Pascal | Pensées | 18269
+I’m not afraid of storms, for I’m learning how to sail my ship. | Louisa May Alcott | Little Women | 514
+You see, but you do not observe. | Arthur Conan Doyle | The Adventures of Sherlock Holmes | 1661
+There is nothing more deceptive than an obvious fact. | Arthur Conan Doyle | The Adventures of Sherlock Holmes | 1661
+Isn’t it nice to think that tomorrow is a new day with no mistakes in it yet? | L. M. Montgomery | Anne of Green Gables | 45
+It’s no use going back to yesterday, because I was a different person then. | Lewis Carroll | Alice's Adventures in Wonderland | 11
+Travel is fatal to prejudice, bigotry, and narrow-mindedness… | Mark Twain | The Innocents Abroad | 3176
+Nothing contributes so much to tranquillise the mind as a steady purpose… | Mary Shelley | Frankenstein | 84
+I am no bird; and no net ensnares me: I am a free human being with an independent will… | Charlotte Brontë | Jane Eyre | 1260
+I would always rather be happy than dignified. | Charlotte Brontë | Jane Eyre | 1260
+If you know the enemy and know yourself, you need not fear the result of a hundred battles. | Sun Tzu | The Art of War | 132
+Success is to be measured not so much by the position that one has reached in life as by the obstacles which he has overcome… | Booker T. Washington | Up from Slavery | 2376
+You have seen how a man was made a slave; you shall see how a slave was made a man. | Frederick Douglass | Narrative of the Life of Frederick Douglass | 23
+Diligence is the mother of good fortune… | Miguel de Cervantes | Don Quixote | 996
+Till this moment I never knew myself. | Jane Austen | Pride and Prejudice | 1342
+We must cultivate our garden. | Voltaire | Candide | 19942
+He who fights with monsters should be careful lest he thereby become a monster. | Friedrich Nietzsche | Beyond Good and Evil | 4363
