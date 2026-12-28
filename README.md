@@ -15,6 +15,11 @@ next public holiday, and quotes.
 
 ![The taskbar in dark and light](assets/taskbar.png)
 
+**Wallpapers (optional):** eight designs, drawn by the program for the exact size of your screens, in dark
+or light to match the widgets.
+
+![The eight wallpapers](assets/wallpapers.png)
+
 ## Use
 
 Needs 64-bit Windows 10 (version 1809 or later) or 11. Run `nthing-ui.exe`; the widgets appear on the right
@@ -25,7 +30,7 @@ certificate. Click **More info**, then **Run anyway**, or build the program your
 
 - **Move** a widget by dragging it. Its place is remembered.
 - **Right-click** a widget, or click the tray icon, for the menu: show or hide widgets, light or dark theme,
-  city, photo folder, start with Windows, reset positions, quit.
+  wallpaper, city, photo folder, start with Windows, reset positions, quit.
 - **Music** shows and controls whatever is playing: Spotify, a browser, most players.
 - **The equalizer** moves with any sound the PC plays. It rests when there is silence, and while other
   windows cover it.
@@ -33,6 +38,8 @@ certificate. Click **More info**, then **Run anyway**, or build the program your
 - **Photos** shows a new picture every minute from the folder you choose, subfolders included. Click it for
   the next one. OneDrive photos that are only in the cloud are skipped, not downloaded.
 - **Quotes** change every hour, or when you click.
+- **Wallpaper** stays as it is until you choose one in the menu. **My own** brings yours back. If you had a
+  slideshow or Windows Spotlight, turn that on again in the Windows settings.
 - The clock, the first day of the week and the theme follow your Windows settings.
 
 ### The taskbar
@@ -52,8 +59,8 @@ it still be missing, start NThing UI again, or restart "Windows Explorer" in Tas
 
 It cannot replace a Windows taskbar that hides itself or stands at the side of the screen.
 
-Settings are in `%APPDATA%\NThing-UI\config.json`. To uninstall, turn off "Start with Windows", quit,
-and delete the `.exe` and that folder.
+Settings are in `%APPDATA%\NThing-UI\config.json`. To uninstall, choose **Wallpaper > My own**
+and turn off "Start with Windows" in the menu, quit, and delete the `.exe` and that folder.
 
 ## Privacy
 
@@ -69,7 +76,8 @@ sends:
 The equalizer reads the sound on its way to your speakers, never the microphone. Nothing is recorded to
 disk or sent anywhere.
 
-To stop the internet use, open "City" in the menu, clear the name and press the button.
+To stop the internet use, open "City" in the menu, clear the name and press the button. More in
+[PRIVACY.md](PRIVACY.md).
 
 ## Build
 
@@ -77,6 +85,18 @@ To stop the internet use, open "City" in the menu, clear the name and press the 
 |---|---|---|
 | Windows | `cargo build --release` | `target\release\nthing-ui.exe` |
 | macOS or Linux, with Docker | `./build-exe.sh` | `dist/nthing-ui.exe` |
+
+Building with `build-exe.sh` is repeatable: on the same type of processor, the same code always gives exactly
+the same file. So anyone can check a release that GitHub built against the public code, by comparing the
+SHA-256 on its page:
+
+```sh
+git checkout v0.6.0      # the version to check
+./build-exe.sh linux/amd64 && shasum -a 256 dist/nthing-ui.exe
+```
+
+To make a release, raise the version in `Cargo.toml`, commit, and push a tag such as `v0.6.0`. GitHub then
+tests and builds it and prepares a draft. Try the file from the draft on a real PC before publishing it.
 
 ## Work on it
 
@@ -86,6 +106,7 @@ Drawing is separate from Windows, so the design and the tests run on any compute
 cargo test
 cargo run --example preview -- preview.png 1.5   # every widget as a picture, at 150% scale
 cargo run --example preview_bar -- bar.png 1.5   # the taskbar
+cargo run --release --example preview_wallpaper -- sheet.png   # the wallpapers
 cargo run --example icon                         # redraws assets/app.ico
 ```
 
@@ -93,6 +114,7 @@ cargo run --example icon                         # redraws assets/app.ico
 |---|---|
 | `src/widgets.rs` | What each widget shows, how it looks and what a click does |
 | `src/bar.rs` | The taskbar: which apps, where, and how it looks |
+| `src/wallpaper.rs` | The wallpapers |
 | `src/dots.rs`, `src/icons.rs` | The dot-matrix alphabet and pictures |
 | `src/text.rs` | Words in the system's fonts, for any language |
 | `src/spectrum.rs` | Turning sound into equalizer bars |
@@ -102,6 +124,8 @@ cargo run --example icon                         # redraws assets/app.ico
 | `assets/quotes.txt` | The quotes |
 
 To add a widget, add a `Kind` and a `View` in `src/widgets.rs`, and its data in `src/win/`.
+
+To add a wallpaper, add a `Design` in `src/wallpaper.rs` that says how large each dot is.
 
 To add a quote, find it word for word in a book on [Project Gutenberg](https://www.gutenberg.org) first.
 Many famous quotes were never said by the person they are credited to.
@@ -124,6 +148,8 @@ Wine cannot show these:
   - The Start menu does not bring the Windows taskbar back. Films and games are not covered.
   - The Windows taskbar returns after turning ours off, quitting, and "End task" in Task Manager.
   - Restarting Explorer leaves one working taskbar, and so does signing out and in.
+- Wallpapers: each of two screens gets one in its own size, **My own** brings every picture back, and
+  switching Windows between dark and light redraws them.
 - The photo folder window opens in front and accepts typing.
 - A laptop shows the right battery level, and "charging" when plugged in.
 - Dragging a widget between monitors with different scales redraws it sharply.

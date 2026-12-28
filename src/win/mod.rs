@@ -17,6 +17,7 @@ mod photos;
 mod sensors;
 mod shell;
 mod sound;
+mod wallpaper;
 
 use nthing::calendar::Date;
 use nthing::config::{Config, ThemeChoice};
@@ -65,6 +66,7 @@ enum Update {
     Holidays(Vec<Holiday>),
     /// About 30 times a second while there is sound; `None` when it ends.
     Bars(Option<Bars>),
+    Wallpaper(wallpaper::News),
     /// Open windows and volume, for the taskbar.
     Taskbar(apps::BarNews),
     /// The user picked a photo folder.
@@ -122,6 +124,8 @@ struct App {
     workers: Workers,
     widgets: [Widget; Kind::ALL.len()],
     drag: Option<Drag>,
+    /// What our wallpaper was last drawn for: dark or light, and the screens.
+    wallpaper_for: Option<(bool, Vec<Area>)>,
     /// Our taskbar, if it is turned on.
     bar: Option<bar::BarWindow>,
     /// Seconds until our taskbar may be started, right after start-up.
@@ -255,6 +259,7 @@ pub fn run() {
             },
             widgets: std::array::from_fn(|_| Widget { hwnd: null_mut(), shown: None }),
             drag: None,
+            wallpaper_for: None,
             bar: None,
             bar_due: None,
             taskbar_created: RegisterWindowMessageW(w!("TaskbarCreated")),
@@ -271,6 +276,7 @@ pub fn run() {
         if with_app(|a| a.config.taskbar) {
             with_app(|a| a.bar_due = Some(explorer::SETTLE));
         }
+        update_wallpaper(true);
         SetTimer(controller, 1, 1000, None);
 
         let mut msg = MSG::default();
@@ -399,6 +405,19 @@ fn work_area(monitor: HMONITOR) -> Option<Area> {
     let ok = unsafe { GetMonitorInfoW(monitor, &mut info) };
     let r = info.rcWork;
     (ok != 0).then_some(Area { left: r.left, top: r.top, right: r.right, bottom: r.bottom })
+}
+
+/// All monitors, in full.
+fn screens() -> Vec<Area> {
+    unsafe extern "system" fn add(_: HMONITOR, _: HDC, area: *mut RECT, list: LPARAM) -> BOOL {
+        // SAFETY: Windows passes a valid area, and `list` outlives the enumeration.
+        let (r, list) = unsafe { (*area, &mut *(list as *mut Vec<Area>)) };
+        list.push(Area { left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+        1
+    }
+    let mut list: Vec<Area> = vec![];
+    unsafe { EnumDisplayMonitors(null_mut(), null(), Some(add), &raw mut list as LPARAM) };
+    list
 }
 
 fn monitors() -> Vec<Area> {
@@ -567,6 +586,7 @@ fn show_menu() {
             });
             paint();
             save();
+            update_wallpaper(true);
         }
         Command::Autostart => {
             if !shell::toggle_autostart() {
@@ -581,6 +601,11 @@ fn show_menu() {
         Command::City => choose_city(),
         Command::PhotoFolder => choose_folder(),
         Command::Taskbar => toggle_taskbar(),
+        Command::Wallpaper(design) => {
+            with_app(|a| a.config.wallpaper = design);
+            save();
+            update_wallpaper(false);
+        }
         Command::Quit => {
             bar::turn_off();
             shell::remove_tray(controller);
@@ -604,6 +629,9 @@ fn receive(update: Update) {
     if let Update::Taskbar(news) = update {
         return bar::receive(news);
     }
+    if let Update::Wallpaper(news) = update {
+        return receive_wallpaper(news);
+    }
     if let Update::Folder(folder) = update {
         with_app(|a| {
             a.config.photo_folder = Some(folder);
@@ -617,9 +645,67 @@ fn receive(update: Update) {
         Update::Photo(photo) => a.news.photo = photo,
         Update::Weather(weather) => a.news.weather = weather,
         Update::Holidays(list) => a.holidays = list,
-        Update::Bars(_) | Update::Taskbar(_) | Update::Folder(_) => unreachable!("handled above"),
+        Update::Bars(_) | Update::Taskbar(_) | Update::Wallpaper(_) | Update::Folder(_) => {
+            unreachable!("handled above")
+        }
     });
     paint();
+}
+
+/// Shows the chosen wallpaper, or the user's own. `automatic` means that the
+/// theme or a screen may have changed; then it only acts if one has.
+fn update_wallpaper(automatic: bool) {
+    let screens = screens();
+    let request = with_app(|a| {
+        let now = (a.theme == Theme::dark(), screens);
+        if automatic && (a.config.wallpaper.is_none() || a.wallpaper_for.as_ref() == Some(&now)) {
+            return None;
+        }
+        a.wallpaper_for = Some(now);
+        let request = wallpaper::Request {
+            design: a.config.wallpaper,
+            theme: a.theme,
+            old: a.config.old_wallpaper.clone(),
+            folder: a.config_path.with_file_name("wallpapers"),
+            automatic,
+        };
+        Some((request, Courier { controller: a.controller as usize }))
+    });
+    if let Some((request, courier)) = request {
+        wallpaper::start(request, courier);
+    }
+}
+
+fn receive_wallpaper(news: wallpaper::News) {
+    use wallpaper::News;
+    let message = with_app(|a| {
+        let c = &mut a.config;
+        match news {
+            News::Remember(old) => {
+                c.old_wallpaper.get_or_insert(old);
+                None
+            }
+            News::Replaced => {
+                (c.wallpaper, c.old_wallpaper) = (None, None);
+                None
+            }
+            News::Restored { slideshow } => {
+                // Unless a new one was chosen meanwhile.
+                if c.wallpaper.is_none() {
+                    c.old_wallpaper = None;
+                }
+                slideshow.then_some(
+                    "Your last picture is back. You had a slideshow before: to start it again, open \
+                     Settings > Personalization > Background.",
+                )
+            }
+            News::Failed => Some("Windows did not accept the wallpaper."),
+        }
+    });
+    save();
+    if let Some(message) = message {
+        warn(message);
+    }
 }
 
 fn toggle_taskbar() {
@@ -718,6 +804,7 @@ unsafe extern "system" fn controller_proc(hwnd: HWND, msg: u32, wparam: WPARAM, 
             } else {
                 place_all()
             }
+            update_wallpaper(true);
             bar::tick();
         }
         _ if APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.taskbar_created == msg)) => {

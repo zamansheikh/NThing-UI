@@ -15,6 +15,7 @@ pub mod screen;
 pub mod spectrum;
 pub mod text;
 pub mod theme;
+pub mod wallpaper;
 pub mod widgets;
 
 /// Shown in the tray, the menu and message boxes.

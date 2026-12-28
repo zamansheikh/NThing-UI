@@ -1,6 +1,7 @@
 //! The tray icon, its menu, and "start with Windows".
 
 use nthing::config::{Config, ThemeChoice};
+use nthing::wallpaper::Design;
 use nthing::widgets::Kind;
 use nthing::{APP_ID, APP_NAME};
 use std::ptr::{null, null_mut};
@@ -52,6 +53,7 @@ pub enum Command {
     City,
     PhotoFolder,
     Taskbar,
+    Wallpaper(Option<Design>),
     Quit,
 }
 
@@ -78,6 +80,13 @@ pub fn menu(hwnd: HWND, config: &Config) -> Option<Command> {
         }
         // Destroying `menu` also destroys this submenu.
         AppendMenuW(menu, MF_POPUP, themes as usize, w!("Theme"));
+        let wallpapers = CreatePopupMenu();
+        add(wallpapers, "My own", config.wallpaper.is_none(), Command::Wallpaper(None));
+        AppendMenuW(wallpapers, MF_SEPARATOR, 0, null());
+        for design in Design::ALL {
+            add(wallpapers, design.label(), config.wallpaper == Some(design), Command::Wallpaper(Some(design)));
+        }
+        AppendMenuW(menu, MF_POPUP, wallpapers as usize, w!("Wallpaper"));
         // "&" would underline the next letter, so it is doubled.
         let city = config.city.as_ref().map_or("not set".into(), |c| c.name.replace('&', "&&"));
         add(menu, &format!("City: {city}…"), false, Command::City);
